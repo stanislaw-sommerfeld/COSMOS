@@ -57,6 +57,15 @@ That single substitution — from $A^\top A$ (raw acceleration) to $B^\top B$ (t
 | **Chance-constrained** keep-outs | realized safety calibrated to the target $\beta$ under navigation uncertainty |
 | **Benchmark** vs SCP/SQP (SLSQP) | within **<1%** of the constrained optimum, **15–18× faster** at $N\!=\!100\text{–}150$, and feasible where SLSQP is not |
 
+## 🛠️ Why it's useful (the practical angle)
+
+COSMOS is not meant to replace the heavyweight optimizers that fly real missions (SCvx, lossless convexification, GCS) — it is the **cheapest tool that is good enough**, and it knows exactly when it is good enough. That makes it valuable in two concrete, industrial ways:
+
+- **A warm-start / initial-guess generator.** Onboard convex/SCP guidance converges **far faster and more reliably from a good feasible initial guess** (SCvx papers devote sections to initialization). COSMOS produces exactly that — a near-optimal, collision-free trajectory in near-closed form, **with no convex solver** — so it runs on a modest/space-qualified CPU, or is called thousands of times in design-phase Monte Carlo.
+- **It frees budget for the hard parts.** Being near-optimal at near-zero compute means warm-starting SCvx cuts its iterations (e.g. 2–3 instead of 10–15). On radiation-hardened processors (~100× slower than a laptop) or across thousands of Monte-Carlo scenarios, that compute — and the onboard energy and engineering time it stands for — can be **reallocated to the genuinely hard 20%**: navigation, obstacle detection, fine contact control.
+
+In one line: **a dynamics-structured planner that reaches a general optimizer's quality on the core fuel-plus-keep-out problem at a fraction of the cost, with its validity envelope made explicit.** See [`POSITIONING.md`](POSITIONING.md) for the honest comparison to the best available techniques.
+
 ## 💡 The core idea
 
 CHOMP minimizes a functional combining smoothness and obstacle cost, and descends it with a **covariant** (metric-preconditioned) gradient:
@@ -313,9 +322,14 @@ python -m cosmos.cosmos_trustregion  # monotone LM descent vs fixed-step
 |:--:|:--:|:--:|
 | <img src="figures/cosmos_validation.png" width="260"/> | <img src="figures/cosmos_units.png" width="200"/> | <img src="figures/orbital_sim.gif" width="200"/> |
 
-## 📄 Technical report &amp; literature
+## 📄 Technical report, literature &amp; positioning
 
-A short, honest survey of the field — CHOMP / covariant planning, CW optimal control, and modern convex/SCP guidance — and exactly what is and isn't new in COSMOS, is in **[`LITERATURE.md`](LITERATURE.md)** (with links to recent sources).
+- **[`REPORT.md`](REPORT.md)** — the structured, citable write-up (abstract, method, results, limits).
+- **[`LITERATURE.md`](LITERATURE.md)** — an honest survey of the field (CHOMP/covariant planning, CW optimal control, SCvx, LCvx, GCS) and what is/isn't new here.
+- **[`POSITIONING.md`](POSITIONING.md)** — where COSMOS honestly stands vs the best available techniques, its industrial use (warm-start), and publishability.
+- **[`ARCHITECTURE.md`](ARCHITECTURE.md)** — how the code is layered into tiers, and how each could grow into follow-up work.
+
+A short, honest survey of the field — CHOMP / covariant planning, CW optimal control, and modern convex/SCP guidance — and exactly what is and isn't new in COSMOS, is in **[`LITERATURE.md`](LITERATURE.md)** (with links to sources).
 
 A structured, citable write-up of the method, results, and honest limits is in **[`REPORT.md`](REPORT.md)** — abstract, problem statement, the metric-is-the-dynamics method, the validated results (40 %, 1.00×, 15×→1.69×, the SCP benchmark, eccentric generality), a validity/limits section, and references. Every number in it is reproduced by a named script in this repository.
 
