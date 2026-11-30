@@ -67,3 +67,28 @@ validation. A lab helps not by lending a name but by providing the **expertise a
 to produce that rigor. You can reach it solo; it is simply more work (chiefly better validation
 — a real propagator, full J2, hardware-in-the-loop). A preprint needs none of this gatekeeping;
 a top venue effectively does.
+
+## The fidelity ladder — a maturity roadmap
+"The path up is better validation" deserves a concrete map. Guidance work is judged less by the
+algorithm alone than by **the fidelity of the model it was validated against**. Borrowing the
+spirit of NASA's Technology Readiness Levels, here is the ladder COSMOS climbs — each rung keeps
+the same core idea (*the smoothness metric is the dynamics*) but tests it against a harder, more
+realistic model. Stating the rungs is a strength: it tells a reader exactly how far the evidence
+currently reaches and what the next credible step is.
+
+| Rung | Model it is validated against | What it proves | COSMOS today |
+|---|---|---|---|
+| **1 — Normalized** | Dimensionless linear CW dynamics (characteristic length/time = 1) | The *mathematics* is correct: the metric substitution and preconditioner behave as derived | ✅ Fully covered — core result, 22 tests, statistical sweep (≈42 % ± 5 % Δv) |
+| **2 — SI / physical units** | Same linear CW dynamics, real SI quantities (metres, seconds, m/s) | The result is **dimensionally real** and the Δv numbers are engineering-meaningful (≈1.1 m/s rendezvous) | ✅ Covered by `cosmos_mission` |
+| **3 — Nonlinear relative dynamics** | Full two-body relative motion (not the linearized CW approximation) | The trajectory survives when the *linearization error* is removed — larger separations, longer horizons | 🔜 Next credible step |
+| **4 — High-fidelity perturbations** | Validated propagator with J2 (and drag), realistic gravity field | It holds against the dominant orbital perturbations a real mission feels | 🔜 Roadmap |
+| **5 — Hardware / processor in the loop** | Flight-like processor, sensor/actuator timing, navigation error | It runs within onboard compute and timing budgets, closed-loop, with imperfect state knowledge | 🔜 Roadmap |
+
+**Where COSMOS stands:** solidly on rungs 1–2. The `cosmos_mission` module climbed rung 1 → 2 by
+attaching SI units; it did **not** raise physical fidelity (it is still the linear CW model, now
+in real units). Rungs 3–5 are exactly what separates a sound preprint from a top-venue paper, and
+each is a self-contained, fundable piece of future work rather than a flaw.
+
+This framing is deliberately a **roadmap, not a confession**. A result validated at rung 2 is a
+legitimate result at rung 2; naming the higher rungs calibrates the claim and shows the path
+forward, which is what a careful reader and a reviewer both want to see.
