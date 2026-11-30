@@ -2,7 +2,7 @@
 COSMOS - Validation sweep with confidence intervals
 ===================================================
 
-Goes beyond the 10-seed "53% +/- 10%" anecdote: sweeps several axes (number of
+Goes beyond the 10-seed "40% +/- 10%" anecdote: sweeps several axes (number of
 agents, discretization n, formation geometry) over many random scenarios and reports
 the fuel-aware delta-v saving as mean +/- a real 95% confidence interval (Student-t),
 plus the collision-free success rate.
@@ -22,18 +22,16 @@ T = np.pi
 
 
 def t_ci95(x):
-    """mean and 95% half-width (Student-t) for a small sample."""
+    """Mean and exact 95% half-width (Student-t) for a sample, for any sample size.
+       Uses scipy's t-quantile (scipy is already a dependency) instead of a lookup
+       table, so the interval is correct for any number of degrees of freedom."""
     x = np.asarray(x, float)
     m = x.mean()
     if len(x) < 2:
         return m, 0.0
+    from scipy.stats import t as student_t
     se = x.std(ddof=1) / np.sqrt(len(x))
-    # t_0.975 quantile; small lookup avoids a scipy dependency in the hot path
-    dof = len(x) - 1
-    tval = {1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36,
-            8: 2.31, 9: 2.26, 10: 2.23, 12: 2.18, 15: 2.13, 20: 2.09,
-            25: 2.06, 30: 2.04}.get(dof, 1.96 if dof > 30 else 2.20)
-    return m, tval * se
+    return m, float(student_t.ppf(0.975, len(x) - 1)) * se
 
 
 def random_scenario(rng, K, geometry):
@@ -79,7 +77,7 @@ def run_cell(K, N, geometry, seeds, iters=600):
         free_flags.append(min_inter_agent(tj_fuel, starts, goals) > 0.0)
     m, hw = t_ci95(savings)
     succ = 100.0 * np.mean(free_flags) if free_flags else float("nan")
-    return m, hw, succ, len(savings)
+    return m, hw, succ, len(savings), savings
 
 
 def main():
@@ -114,18 +112,53 @@ def main():
         cells += [("K=6, n=45, line", 6, 45, "line"),
                   ("K=4, n=80, line", 4, 80, "line")]
 
-    all_means = []
+    rows, pooled = [], []
     for label, K, N, geom in cells:
-        m, hw, succ, ns = run_cell(K, N, geom, seeds, iters=iters)
-        all_means.append(m)
+        m, hw, succ, ns, savings = run_cell(K, N, geom, seeds, iters=iters)
+        rows.append((label, m, hw, succ, ns))
+        pooled += savings
         print(f"{label:28} {m:6.1f}  +/- {hw:4.1f}        {succ:8.0f} %     {ns:4d}")
 
     print("-" * 72)
-    gm, ghw = t_ci95(all_means)
-    print(f"across all cells: saving = {gm:.1f}% +/- {ghw:.1f}% "
-          f"(headline single-scenario figure: ~53%)")
+    gm, ghw = t_ci95([r[1] for r in rows])
+    pm, phw = t_ci95(pooled)
+    print(f"across all cells  : saving = {gm:.1f}% +/- {ghw:.1f}%  (mean of cell means)")
+    print(f"pooled ({len(pooled)} runs): saving = {pm:.1f}% +/- {phw:.1f}%  (headline: ~40%)")
     print("Interpretation: the fuel-aware benefit is robust across geometry, agent")
-    print("count and discretization; intervals are real CIs, not a hand-set band.")
+    print("count and discretization; intervals are real Student-t CIs, not a hand-set band.")
+
+    if not quick:                           # draw the validation figure (skip in smoke mode)
+        _figure(rows, pooled, pm, phw)
+    return rows, pooled
+
+
+def _figure(rows, pooled, pm, phw, out="cosmos_sweep.png"):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    labels = [r[0].replace(", ", "\n") for r in rows]
+    means = [r[1] for r in rows]; hw = [r[2] for r in rows]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5.0),
+                                   gridspec_kw={"width_ratios": [1.3, 1]})
+    x = np.arange(len(rows))
+    ax1.bar(x, means, yerr=hw, capsize=4, color="#1d9e75", alpha=0.85,
+            error_kw=dict(ecolor="#14181f", lw=1.2))
+    ax1.axhspan(pm - phw, pm + phw, color="#2563EB", alpha=0.10)
+    ax1.axhline(pm, color="#2563EB", lw=1.5, ls="--",
+                label=f"pooled mean {pm:.0f}% (95% CI ±{phw:.0f})")
+    ax1.set_xticks(x); ax1.set_xticklabels(labels, fontsize=7.5)
+    ax1.set_ylabel("Δv saving  [%]"); ax1.grid(alpha=0.25, axis="y")
+    ax1.legend(fontsize=9); ax1.set_title("Saving per scenario cell (mean ± 95% CI)")
+    ax2.hist(pooled, bins=max(6, len(pooled) // 4), color="#1d9e75", alpha=0.8,
+             edgecolor="#0f5d44")
+    ax2.axvline(pm, color="#2563EB", lw=2, ls="--", label=f"mean {pm:.0f}%")
+    ax2.set_xlabel("Δv saving  [%]"); ax2.set_ylabel("random scenarios")
+    ax2.grid(alpha=0.25, axis="y"); ax2.legend(fontsize=9)
+    ax2.set_title(f"Distribution over {len(pooled)} random scenarios")
+    fig.suptitle("COSMOS - statistical validation: the fuel-aware saving is robust "
+                 "(real Student-t CIs)", fontsize=12, fontweight="bold")
+    fig.tight_layout(); fig.savefig(out, dpi=150)
+    print(f"\nFigure -> {out}")
 
 
 if __name__ == "__main__":
