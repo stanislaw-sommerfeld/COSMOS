@@ -468,12 +468,83 @@ function frame(){
    Interaction
    ============================================================================ */
 const $=id=>document.getElementById(id);
-let dragView=null;
-cv.addEventListener('pointerdown',e=>{ if(DIM===3){ dragView={x:e.clientX,y:e.clientY}; cv.setPointerCapture(e.pointerId);} });
-cv.addEventListener('pointermove',e=>{ if(!dragView)return;
-  yaw += (e.clientX-dragView.x)*0.01; pitch += (e.clientY-dragView.y)*0.01;
-  pitch=Math.max(-1.2,Math.min(1.2,pitch)); dragView={x:e.clientX,y:e.clientY}; render(); });
-cv.addEventListener('pointerup',()=>dragView=null);
+
+// --- rotation sign (user preference): +1 or -1 ---
+const ROT_SIGN = -1;   // inverted vs the first version
+
+// screen-plane basis in WORLD coords, so we can MOVE a handle by a screen drag.
+// We nudge the world point along +X_screen and +Y_screen and read the pixel shift,
+// then invert that 2x2 map. Works for both 2D and 3D (3D moves in the view plane).
+function screenBasisAt(pw){
+  const o=project(pw), eps=1e-3;
+  const hx=project([pw[0]+eps,pw[1],pw[2]]);          // world +radial
+  const hy=project([pw[0],pw[1]+eps,pw[2]]);          // world +along
+  const hz=project([pw[0],pw[1],(pw[2]||0)+eps]);     // world +cross
+  return {o,
+    dpx:[(hx[0]-o[0])/eps,(hy[0]-o[0])/eps,(hz[0]-o[0])/eps],   // d(px)/d(world axis)
+    dpy:[(hx[1]-o[1])/eps,(hy[1]-o[1])/eps,(hz[1]-o[1])/eps]};
+}
+// given a pixel delta, return the world delta that best realizes it, confined to
+// the two world axes most visible on screen (so dragging feels like moving in-plane)
+function worldDeltaFromPixels(pw,dpxl,dpyl){
+  const b=screenBasisAt(pw);
+  // pick the 2 axes (of 0..DIM-1) with the largest screen footprint
+  const foot=[0,1,2].slice(0,DIM).map(a=>({a,f:Math.hypot(b.dpx[a],b.dpy[a])}));
+  foot.sort((u,v)=>v.f-u.f);
+  const a1=foot[0].a, a2=(foot.length>1?foot[1].a:foot[0].a);
+  // solve [dpx;dpy] over the chosen 2 axes: J * [d1;d2] = [dpxl;dpyl]
+  const J=[[b.dpx[a1],b.dpx[a2]],[b.dpy[a1],b.dpy[a2]]];
+  const det=J[0][0]*J[1][1]-J[0][1]*J[1][0]; if(Math.abs(det)<1e-9) return [0,0,0];
+  const d1=( J[1][1]*dpxl - J[0][1]*dpyl)/det;
+  const d2=(-J[1][0]*dpxl + J[0][0]*dpyl)/det;
+  const d=[0,0,0]; d[a1]+=d1; d[a2]+=d2; return d;
+}
+// collect draggable handles: the obstacle + every agent start/goal
+function handles(){
+  const hs=[];
+  if(S.obs.r>0) hs.push({kind:'obs', get:()=>[S.obs.x,S.obs.y,S.obs.z||0],
+                         set:p=>{S.obs.x=p[0];S.obs.y=p[1];S.obs.z=p[2];}});
+  for(const a of agents){
+    hs.push({kind:'start', get:()=>[a.start.x,a.start.y,a.start.z||0],
+             set:p=>{a.start.x=p[0];a.start.y=p[1];a.start.z=p[2]; refreshAgent(a);}});
+    hs.push({kind:'goal', get:()=>[a.goal.x,a.goal.y,a.goal.z||0],
+             set:p=>{a.goal.x=p[0];a.goal.y=p[1];a.goal.z=p[2]; refreshAgent(a);}});
+  }
+  return hs;
+}
+function refreshAgent(a){ a.c0N=offset(opN,a.start,a.goal); a.c00=offset(op0,a.start,a.goal); }
+
+let drag=null, lastXY=null;
+function pickHandle(px,py){
+  let best=null,bd=16;
+  for(const h of handles()){ const s=project(h.get()); const d=Math.hypot(s[0]-px,s[1]-py);
+    if(d<bd){bd=d;best=h;} }
+  return best;
+}
+function pointer(e){ const r=cv.getBoundingClientRect(); const sx=cv.width/r.width, sy=cv.height/r.height;
+  return {px:(e.clientX-r.left)*sx, py:(e.clientY-r.top)*sy}; }
+
+cv.addEventListener('pointerdown',e=>{ const {px,py}=pointer(e);
+  const h=pickHandle(px,py);
+  if(h){ drag={mode:'handle', h}; }            // grab a start/goal/obstacle
+  else if(DIM===3){ drag={mode:'view'}; }      // empty space in 3D -> rotate
+  lastXY={x:e.clientX,y:e.clientY}; cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove',e=>{ if(!drag)return;
+  const dxp=e.clientX-lastXY.x, dyp=e.clientY-lastXY.y; lastXY={x:e.clientX,y:e.clientY};
+  if(drag.mode==='view'){
+    yaw += ROT_SIGN*dxp*0.01; pitch += ROT_SIGN*dyp*0.01;
+    pitch=Math.max(-1.2,Math.min(1.2,pitch)); render();
+  } else {
+    const r=cv.getBoundingClientRect(); const sx=cv.width/r.width, sy=cv.height/r.height;
+    const pw=drag.h.get(); const d=worldDeltaFromPixels(pw, dxp*sx, dyp*sy);
+    let np=[pw[0]+d[0], pw[1]+d[1], pw[2]+d[2]];
+    // keep within the scene box
+    np=np.map(v=>Math.max(-7,Math.min(7,v)));
+    drag.h.set(np); kick(); render();
+  }
+});
+cv.addEventListener('pointerup',()=>{ drag=null; });
 
 const SCN={
   reconfig:{hint:"A formation reconfigures around a central keep-out.", rad:1.4, nm:1.0},
@@ -490,7 +561,7 @@ function applyScenario(name){
 }
 document.querySelectorAll('#presets .tog').forEach(b=>b.addEventListener('click',()=>applyScenario(b.getAttribute('data-scn'))));
 function setView(d){ DIM=d; $('viewv').textContent=d+'D'; $('t2d').classList.toggle('on',d===2); $('t3d').classList.toggle('on',d===3);
-  $('hint3d').textContent = d===3 ? 'drag to rotate' : ''; rebuild(); kick(); }
+  $('hint3d').textContent = d===3 ? 'drag empty space to rotate · drag ● ★ or keep-out to move' : 'drag ● ★ or keep-out to move'; rebuild(); kick(); }
 $('t2d').addEventListener('click',()=>setView(2));
 $('t3d').addEventListener('click',()=>setView(3));
 $('K').addEventListener('input',e=>{ K=+e.target.value; $('Kv').textContent=K; rebuildAgents(); kick(); });
