@@ -320,16 +320,19 @@ if __name__ == "__main__":
     dt = T / (N + 1)
     if DIM == 2:
         start = np.array([3.0, 5.0]); goal = np.array([0.0, 0.0])
-        obs = {"c": np.array([1.0, 2.6]), "r": 1.3}
+        # keep-out placed squarely ON the fuel-aware coast arc so panel B shows a
+        # GENUINE, visible detour (vs panel A), not a bystander obstacle.
+        obs = {"c": np.array([2.2, 1.5]), "r": 0.85}
         WBC = 0.0
     else:
         start = np.array([3.0, 5.0, 2.0]); goal = np.array([0.0, 0.0, 0.0])
-        obs = {"c": np.array([1.0, 2.6, 0.8]), "r": 1.3}
+        obs = {"c": np.array([2.2, 1.5, 0.8]), "r": 0.85}
         WBC = 2000.0   # rest-to-rest: regularizes the cross-track oscillator (T=pi is its resonance)
 
     def run_scenario(obstacle, eps=0.8):
-        tf, _, _ = chomp_cw(start, goal, nm=0.0, n=N, dt=dt, obstacle=obstacle, eps=eps, w_bc=WBC)
-        tu, _, _ = chomp_cw(start, goal, nm=nm_true, n=N, dt=dt, obstacle=obstacle, eps=eps, w_bc=WBC)
+        _iters = 900 if obstacle is not None else 400
+        tf, _, _ = chomp_cw(start, goal, nm=0.0, n=N, dt=dt, obstacle=obstacle, eps=eps, w_bc=WBC, iters=_iters)
+        tu, _, _ = chomp_cw(start, goal, nm=nm_true, n=N, dt=dt, obstacle=obstacle, eps=eps, w_bc=WBC, iters=_iters)
         dvf, _ = delta_v(tf, start, goal, dt, nm_true)
         dvu, _ = delta_v(tu, start, goal, dt, nm_true)
         return tf, tu, dvf, dvu
