@@ -330,6 +330,28 @@ def test_eccentric_advantage_is_a_robust_regime():
     assert (grid[:, 1] > grid[:, 0]).all(), "saving should grow with eccentricity"
 
 
+def test_lm_is_monotone_feasible_and_recovers_optimum():
+    """The Levenberg-Marquardt covariant descent: (a) the cost decreases
+       monotonically, (b) it stays collision-free, (c) with no obstacle it still
+       lands on the closed-form optimum (lambda->0 = exact Gauss-Newton)."""
+    from cosmos import cosmos_trustregion as tr
+    from cosmos.chomp_cw import cw_unconstrained_optimum, to_flat
+    N = 60; nm = 1.0; T = np.pi; dt = T / (N + 1); w_bc = 20000.0
+    start = np.array([3.0, 5.0]); goal = np.array([0.0, 0.0])
+    obs = [{"c": np.array([2.5, 2.9]), "r": 1.1}]
+    traj, hist = tr.solve_lm(start, goal, nm, N, dt, obs, w_bc)
+    # (a) monotone non-increasing cost
+    assert np.all(np.diff(hist) <= 1e-9), "LM cost is not monotone"
+    # (b) collision-free
+    Q = np.vstack([start, traj, goal])
+    assert np.min(np.linalg.norm(Q - obs[0]["c"], axis=1)) - obs[0]["r"] > -1e-3
+    # (c) no-obstacle LM recovers the closed-form optimum (exact GN limit)
+    tj, _ = tr.solve_lm(start, goal, nm, N, dt, [], w_bc)
+    cf = cw_unconstrained_optimum(start, goal, nm=nm, n=N, dt=dt, w_bc=w_bc)
+    rel = np.linalg.norm(to_flat(tj) - to_flat(cf)) / np.linalg.norm(to_flat(cf))
+    assert rel < 0.02, f"no-obstacle LM off the closed form by {rel:.3%}"
+
+
 def test_numerical_robustness_across_N():
     """The covariant descent stays exact (vs the closed form) and the Cholesky
        preconditioner stays accurate across a wide range of discretizations N,

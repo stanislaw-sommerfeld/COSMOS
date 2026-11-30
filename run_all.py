@@ -82,6 +82,8 @@ CORE = [
      ["-m", "cosmos.cosmos_mission"]),
     ("Robustness · conditioning & accuracy across discretization N",
      ["-m", "cosmos.cosmos_robustness"]),
+    ("Solver · Levenberg–Marquardt covariant descent (robust obstacle case)",
+     ["-m", "cosmos.cosmos_trustregion"]),
     ("Motivation · CW-passive orbit vs realistic J2 (Schweighart–Sedwick)",
      ["-m", "cosmos.cw_vs_j2_demo"]),
     ("Swarm · price of decoupling (joint vs Gauss–Seidel)",

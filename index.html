@@ -446,6 +446,12 @@
         <div class="figframe"><img src="figures/cosmos_robustness.png" alt="numerical robustness"/></div>
         <span class="detail-link">Read the details →</span>
       </div>
+      <div class="card contrib reveal" style="--c:var(--cyan)" data-modal="lm">
+        <div class="n">LM</div><h3>Robust obstacle-case solver</h3>
+        <p>The obstacle case is the one spot with no optimality guarantee. A trust-region / Levenberg–Marquardt version of the covariant descent, \((M+\lambda\,\mathrm{diag}\,M)\,\delta\xi=\nabla U\), converges <b>monotonically</b> and <b>step-size-free</b>, collision-free, <b>~19× faster</b> than the fixed-step descent. As \(\lambda\to0\) it is the exact Gauss–Newton step.</p>
+        <div class="figframe"><img src="figures/cosmos_trustregion.png" alt="Levenberg-Marquardt monotone convergence"/></div>
+        <span class="detail-link">Read the details →</span>
+      </div>
     </div>
   </section>
 
@@ -717,6 +723,19 @@ python -m cosmos.cosmos_safe     <span class="ok"># 15× → 1.69× safety fix</
     <p>Nothing here changes a result — it documents the operating characteristics so the headline numbers can be trusted away from the single tested configuration.</p>
     <span class="m-tag">src/cosmos/cosmos_robustness.py</span><span class="m-tag">python -m cosmos.cosmos_robustness</span>
     <div class="m-fig"><img src="figures/cosmos_robustness.png" alt="numerical robustness"/></div>
+  </div>
+
+  <div data-id="lm">
+    <div class="m-kicker">Solver · robustness</div>
+    <h3>Levenberg–Marquardt covariant descent (obstacle case)</h3>
+    <p>Without obstacles the fuel cost is quadratic and one covariant step is exact (the metric is the Hessian). <b>With</b> a keep-out the cost is no longer quadratic: a fixed-step descent crawls and jitters near the constraint boundary, with no optimality guarantee — the one honest soft spot of the method.</p>
+    <p>This fixes it with a trust-region version of the <b>same</b> covariant descent:</p>
+    <div class="m-eq">$$(M + \lambda\,\mathrm{diag}\,M)\,\delta\xi = \nabla U(\xi),\qquad \xi \leftarrow \xi - \delta\xi$$</div>
+    <p>where \(M=B^\top B\) is the fuel metric and \(\lambda\) is adapted by a trust-region rule: accept a step if it lowers the cost (then shrink \(\lambda\) toward the fast Gauss–Newton step), otherwise reject it and grow \(\lambda\) (toward a short, safe gradient step).</p>
+    <h4>What it buys</h4>
+    <ul class="m-list"><li><b>Monotone</b> convergence — every accepted step strictly lowers the cost, so no oscillation and no hand-tuned step size.</li><li><b>~19× faster</b> than the fixed-step descent to a collision-free solution (within a few % of its Δv).</li><li>As \(\lambda\to0\) it is the <b>exact Gauss–Newton step</b>, so the no-obstacle 1.00× optimality is unchanged; as \(\lambda\) grows it degrades gracefully to a safe step.</li></ul>
+    <span class="m-tag">src/cosmos/cosmos_trustregion.py</span><span class="m-tag">python -m cosmos.cosmos_trustregion</span>
+    <div class="m-fig"><img src="figures/cosmos_trustregion.png" alt="LM monotone convergence"/></div>
   </div>
 
   <div data-id="bench">
