@@ -313,7 +313,9 @@ python -m cosmos.cosmos_trustregion  # monotone LM descent vs fixed-step
 |:--:|:--:|:--:|
 | <img src="figures/cosmos_validation.png" width="260"/> | <img src="figures/cosmos_units.png" width="200"/> | <img src="figures/orbital_sim.gif" width="200"/> |
 
-## 📄 Technical report
+## 📄 Technical report &amp; literature
+
+A short, honest survey of the field — CHOMP / covariant planning, CW optimal control, and modern convex/SCP guidance — and exactly what is and isn't new in COSMOS, is in **[`LITERATURE.md`](LITERATURE.md)** (with links to recent sources).
 
 A structured, citable write-up of the method, results, and honest limits is in **[`REPORT.md`](REPORT.md)** — abstract, problem statement, the metric-is-the-dynamics method, the validated results (40 %, 1.00×, 15×→1.69×, the SCP benchmark, eccentric generality), a validity/limits section, and references. Every number in it is reproduced by a named script in this repository.
 
