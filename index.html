@@ -474,6 +474,11 @@
       </div>
       <span class="detail-link accent-c">How the comparison is set up →</span>
     </div>
+    <div class="card reveal" data-modal="scvx" style="cursor:pointer;margin-top:18px">
+      <div class="figframe"><img src="figures/cosmos_scvx.png" alt="COSMOS vs SCvx sequential convex programming"/></div>
+      <p class="mut" style="margin-top:14px;font-size:14px">And against the modern <b>state-of-the-art</b> itself — <b>sequential convex programming (SCvx)</b>, the method behind rocket powered-descent and rendezvous guidance: on the non-convex keep-out, COSMOS's trust-region solver is <b>~7× faster and strictly feasible</b>, while the SCvx linearization cuts the corner of the keep-out.</p>
+      <span class="detail-link accent-c">Read the details →</span>
+    </div>
   </section>
 
   <!-- ARCHITECTURE -->
@@ -739,6 +744,17 @@ python -m cosmos.cosmos_safe     <span class="ok"># 15× → 1.69× safety fix</
     <ul class="m-list"><li><b>Monotone</b> convergence — every accepted step strictly lowers the cost, so no oscillation and no hand-tuned step size.</li><li><b>~19× faster</b> than the fixed-step descent to a collision-free solution (within a few % of its Δv).</li><li>As \(\lambda\to0\) it is the <b>exact Gauss–Newton step</b>, so the no-obstacle 1.00× optimality is unchanged; as \(\lambda\) grows it degrades gracefully to a safe step.</li></ul>
     <span class="m-tag">src/cosmos/cosmos_trustregion.py</span><span class="m-tag">python -m cosmos.cosmos_trustregion</span>
     <div class="m-fig"><img src="figures/cosmos_trustregion.png" alt="LM monotone convergence"/></div>
+  </div>
+
+  <div data-id="scvx">
+    <div class="m-kicker">Benchmark · the state of the art</div>
+    <h3>COSMOS vs SCvx (sequential convex programming)</h3>
+    <p>The dominant modern approach to constrained aerospace trajectory generation is <b>convex optimization</b> — lossless convexification and sequential convex programming (SCvx, GuSTO), the technology behind powered-descent landing and rendezvous guidance. It is the baseline a reviewer would actually demand.</p>
+    <p>We implement a proper SCvx loop: at each iteration linearize the non-convex keep-out into half-space constraints, solve the resulting <b>convex</b> subproblem (quadratic control energy + linear constraints) inside a <b>trust region</b>, and adapt the trust region from the achieved cost reduction.</p>
+    <h4>Finding (same hard keep-out problem)</h4>
+    <ul class="m-list"><li>COSMOS's trust-region solver is <b>~7× faster</b> (SCvx pays a full convex solve every iteration; COSMOS's step is a fixed structured solve).</li><li>COSMOS stays <b>strictly feasible</b>; the SCvx linearization cuts the corner of the keep-out (clearance slightly negative) unless the constraints are carefully tightened — a known SCvx subtlety.</li><li>Honest scope: mature SCvx handles far richer constraint sets (SOCP, state-triggered constraints) than COSMOS. The point is that a <b>simple metric-structured planner</b> is competitive with — and cheaper than — the heavy machinery on the core fuel-plus-keep-out problem.</li></ul>
+    <span class="m-tag">src/cosmos/cosmos_benchmark.py (solve_scvx)</span><span class="m-tag">python -m cosmos.cosmos_benchmark --scvx-only</span>
+    <div class="m-fig"><img src="figures/cosmos_scvx.png" alt="COSMOS vs SCvx"/></div>
   </div>
 
   <div data-id="bench">
