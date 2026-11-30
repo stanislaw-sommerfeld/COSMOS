@@ -269,6 +269,7 @@
       <a href="#contributions">Contributions</a>
       <a href="#extensions">Extensions</a>
       <a href="#benchmark">Benchmark</a>
+      <a href="#useful">Why useful</a>
       <a href="#architecture">Architecture</a>
       <a href="#references">References</a>
       <a href="cosmos_demo.html">Live demo</a>
@@ -478,6 +479,32 @@
       <div class="figframe"><img src="figures/cosmos_scvx.png" alt="COSMOS vs SCvx sequential convex programming"/></div>
       <p class="mut" style="margin-top:14px;font-size:14px">And against the modern <b>state-of-the-art</b> itself — <b>sequential convex programming (SCvx)</b>, the method behind rocket powered-descent and rendezvous guidance: on the non-convex keep-out, COSMOS's trust-region solver is <b>~7× faster and strictly feasible</b>, while the SCvx linearization cuts the corner of the keep-out.</p>
       <span class="detail-link accent-c">Read the details →</span>
+    </div>
+  </section>
+
+  <!-- WHY USEFUL -->
+  <section id="useful">
+    <div class="sec-head reveal">
+      <div class="eyebrow accent-m">Why it's useful</div>
+      <h2>The cheapest tool that's good enough — and it knows when</h2>
+      <p>COSMOS doesn't try to replace the heavyweight optimizers that fly real missions (SCvx, lossless convexification, GCS). Its value is being near-optimal at <b>near-zero compute</b>, with its domain of validity made explicit — which buys two concrete things.</p>
+    </div>
+    <div class="three reveal">
+      <div class="card">
+        <div class="n accent-c" style="font-family:var(--disp);font-weight:800;font-size:26px">01</div>
+        <h3 style="font-size:18px;margin:6px 0 8px">A warm-start for heavy solvers</h3>
+        <p class="mut" style="font-size:14px">Onboard convex/SCP guidance converges far faster and more reliably from a good feasible initial guess. COSMOS produces exactly that — near-optimal, collision-free, in near-closed form, <b>with no convex solver</b> — so it runs on a modest, space-qualified CPU.</p>
+      </div>
+      <div class="card">
+        <div class="n accent-m" style="font-family:var(--disp);font-weight:800;font-size:26px">02</div>
+        <h3 style="font-size:18px;margin:6px 0 8px">It frees budget for the hard parts</h3>
+        <p class="mut" style="font-size:14px">Warm-starting SCvx cuts its iterations (≈2–3 instead of 10–15). On rad-hardened CPUs (~100× slower than a laptop) and across thousands of Monte-Carlo runs, that compute — and the energy and engineering time it stands for — is reallocated to the genuinely hard 20%: navigation, obstacle detection, fine contact control.</p>
+      </div>
+      <div class="card">
+        <div class="n accent-p" style="font-family:var(--disp);font-weight:800;font-size:26px">03</div>
+        <h3 style="font-size:18px;margin:6px 0 8px">Honest about where it fits</h3>
+        <p class="mut" style="font-size:14px">It does not beat SCvx/LCvx/GCS on generality, global optimality, or formal guarantees — and says so. Its niche is <b>"the smallest tool that suffices, plus a proof of when it suffices."</b> That explicit validity envelope is what makes it trustworthy to actually use.</p>
+      </div>
     </div>
   </section>
 
