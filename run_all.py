@@ -76,6 +76,8 @@ CORE = [
      ["-m", "cosmos.cosmos_chance"]),
     ("Benchmark · COSMOS vs SCP/SQP vs LQ (near-optimal, feasible, scalable)",
      ["-m", "cosmos.cosmos_benchmark"]),
+    ("Benchmark · COSMOS vs SCvx (state-of-the-art convex baseline)",
+     ["-m", "cosmos.cosmos_benchmark", "--scvx-only"]),
     ("Validity · regime map: when does the eccentric metric pay? (honest study)",
      ["-m", "cosmos.cosmos_validity"]),
     ("Mission · realistic SI rendezvous on an eccentric orbit (m/s)",

@@ -366,6 +366,18 @@ def test_numerical_robustness_across_N():
     assert rob.conditioning(150) > rob.conditioning(40)
 
 
+def test_cosmos_vs_scvx_feasible_and_faster():
+    """Against an SCvx (sequential-convex-programming) baseline on the hard
+       keep-out problem, COSMOS's LM solver is strictly feasible and faster."""
+    from cosmos import cosmos_benchmark as b
+    r = b.run_scvx_comparison(N=40, verbose=False)
+    # COSMOS stays outside the keep-out
+    assert r["c_lm"] > -1e-3, f"COSMOS clearance {r['c_lm']:.3f} (should be feasible)"
+    # and is faster than the per-iteration-convex-solve SCvx
+    assert r["t_lm"] < r["t_scvx"], \
+        f"COSMOS {r['t_lm']*1000:.0f}ms should beat SCvx {r['t_scvx']*1000:.0f}ms"
+
+
 def test_cosmos_matches_scp_on_constrained_problem():
     from cosmos import cosmos_benchmark as bench
     N = 40; nm = 1.0; T = np.pi; dt = T / (N + 1); w_bc = 20000.0
