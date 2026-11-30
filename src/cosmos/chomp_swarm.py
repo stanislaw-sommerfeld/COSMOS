@@ -220,7 +220,7 @@ if __name__ == "__main__":
         trajs, hist, nit = solve_swarm(
             starts, goals, obstacles, strategy=strat,
             n=50, dt=1.0, lam=0.6, mu=1.5, eps_a=1.2,
-            r_safe=r_safe, step=0.02, iters=400, seed=1,
+            r_safe=r_safe, step=0.02, iters=400, seed=3,
             omega=strat_omega[strat])
         dmin = min_inter_agent_dist(trajs, starts, goals)
         plen = avg_path_length(trajs, starts, goals)
@@ -241,20 +241,25 @@ if __name__ == "__main__":
             print(f"  iters -> converged   : {conv}")
 
     # ---------- figures ----------
-    fig, axes = plt.subplots(1, 3, figsize=(15, 5.2))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5.4))
     colors = plt.cm.turbo(np.linspace(0.1, 0.9, K))
     for ax, strat in zip(axes, ["jacobi", "gauss_seidel", "priority"]):
         r = results[strat]
         for k in range(K):
             Q = np.vstack([starts[k], r["trajs"][k], goals[k]])
             ax.plot(Q[:, 0], Q[:, 1], color=colors[k], lw=2)
-            ax.scatter(*starts[k], color=colors[k], s=35, zorder=5)
-            ax.scatter(*goals[k], color=colors[k], s=35, marker="x", zorder=5)
+            ax.scatter(*starts[k], color=colors[k], s=40, zorder=5)
+            ax.scatter(*goals[k], color=colors[k], s=60, marker="x", lw=2, zorder=5)
         ax.set_aspect("equal"); ax.grid(alpha=0.3)
         ax.set_title(f"{strat}\nmin clearance = {r['dmin']:.2f} | "
                      f"avg length = {r['plen']:.2f}")
+    # corrected marker legend (the markers are a filled dot and an ×, not a circle/cross)
+    axes[0].scatter([], [], color="#444", s=40, label="start (dot)")
+    axes[0].scatter([], [], color="#444", marker="x", s=60, lw=2, label="goal (×)")
+    axes[0].legend(fontsize=8.5, loc="upper left")
     fig.suptitle("COSMOS - Part II: CHOMP multi-agent (antipodal swap, K=6)\n"
-                 "circle = start, cross = goal", fontsize=12, fontweight="bold")
+                 "three decoupling strategies (Jacobi / Gauss-Seidel / priority)",
+                 fontsize=12, fontweight="bold")
     fig.tight_layout()
     fig.savefig("chomp_part2_swarm.png", dpi=150)
     print("\nFigure -> chomp_part2_swarm.png")
